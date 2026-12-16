@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17152b">
+<title>MG SHW VOICE</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;
+    font-family:system-ui,-apple-system,"Noto Sans Myanmar",sans-serif;
+    color:#fff;background:linear-gradient(145deg,#17152b,#30234c 60%,#55365e)}
+  main{width:min(100%,520px);padding:26px;border:1px solid #ffffff28;border-radius:24px;
+    background:#ffffff12;box-shadow:0 18px 55px #0005}
+  h1{margin:0;text-align:center;font-size:30px;letter-spacing:1px}
+  .sub{text-align:center;color:#e6d9f5;margin:8px 0 24px}
+  label{display:block;margin:16px 0 7px;font-weight:650}
+  textarea,select{width:100%;border:1px solid #ffffff35;border-radius:13px;padding:13px;
+    color:#fff;background:#211d38;font:inherit}
+  textarea{min-height:150px;resize:vertical}
+  select option{color:#111}
+  .buttons{display:flex;gap:10px;margin-top:17px;flex-wrap:wrap}
+  button{flex:1;min-width:100px;border:0;border-radius:13px;padding:13px 15px;
+    font:inherit;font-weight:700;cursor:pointer;color:#21152e;background:#f5c7e8}
+  button.secondary{background:#ffffff20;color:#fff;border:1px solid #ffffff30}
+  button:active{transform:scale(.98)}
+  .note{font-size:13px;line-height:1.6;color:#e5dced;margin:18px 2px 0}
+  #status{min-height:22px;margin-top:12px;color:#f6d8ed;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>MG SHW VOICE 🎀</h1>
+  <div class="sub">စာရိုက်ပါ · အသံနားထောင်ပါ</div>
+
+  <label for="words">ဖတ်စေချင်တဲ့စာ</label>
+  <textarea id="words" placeholder="Type something here..."></textarea>
+
+  <label for="language">ဘာသာစကား</label>
+  <select id="language">
+    <option value="en-US">English</option>
+    <option value="my-MM">မြန်မာ (အသံရရှိမှုအပေါ် မူတည်)</option>
+    <option value="th-TH">ไทย</option>
+  </select>
+
+  <label for="voice">အသံရွေးရန်</label>
+  <select id="voice"><option value="">ဖုန်းထဲရှိ အသံများကို ရှာနေသည်...</option></select>
+
+  <label for="rate">ဖတ်နှုန်း</label>
+  <select id="rate">
+    <option value="0.85">နှေးနှေး</option>
+    <option value="1" selected>ပုံမှန်</option>
+    <option value="1.15">မြန်မြန်</option>
+  </select>
+
+  <div class="buttons">
+    <button id="speak">🔊 အသံဖတ်မယ်</button>
+    <button class="secondary" id="stop">ရပ်မယ်</button>
+  </div>
+  <div id="status" role="status"></div>
+  <p class="note">မှတ်ချက် - အသံက သင့်ဖုန်း/Browser ထဲမှာ ရရှိနိုင်တဲ့ အသံများပေါ် မူတည်ပါတယ်။ မိန်းကလေးအသံကို ရွေးချင်ရင် အသံစာရင်းထဲက အမျိုးသမီးအသံကို ရွေးပါ။ မြန်မာအသံ မပေါ်ရင် သင့်စက်မှာ မြန်မာ Text-to-Speech အသံ မရှိသေးတာ ဖြစ်နိုင်ပါတယ်။</p>
+</main>
+<script>
+const textBox=document.getElementById('words');
+const lang=document.getElementById('language');
+const voiceSelect=document.getElementById('voice');
+const statusBox=document.getElementById('status');
+let voices=[];
+function loadVoices(){
+  voices=window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  const wanted=lang.value;
+  const matching=voices.filter(v=>v.lang.toLowerCase().startsWith(wanted.slice(0,2).toLowerCase()));
+  voiceSelect.innerHTML='';
+  const list=matching.length?matching:voices;
+  if(!list.length){
+    voiceSelect.add(new Option('အသံ မတွေ့သေးပါ',''));
+    return;
+  }
+  voiceSelect.add(new Option('အလိုအလျောက်ရွေးရန်',''));
+  list.forEach(v=>voiceSelect.add(new Option(`${v.name} (${v.lang})`,v.name)));
+}
+if('speechSynthesis' in window){
+  loadVoices();
+  speechSynthesis.onvoiceschanged=loadVoices;
+}else{
+  statusBox.textContent='ဒီ Browser မှာ အသံဖတ်စနစ် မရရှိပါ။ Chrome ကို အသုံးပြုကြည့်ပါ။';
+}
+lang.addEventListener('change',loadVoices);
+document.getElementById('speak').addEventListener('click',()=>{
+  const words=textBox.value.trim();
+  if(!words){statusBox.textContent='အရင် စာရိုက်ထည့်ပါ။';return;}
+  if(!('speechSynthesis' in window)){statusBox.textContent='အသံဖတ်စနစ် မရရှိပါ။';return;}
+  speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(words);
+  utterance.lang=lang.value;
+  utterance.rate=Number(document.getElementById('rate').value);
+  const selected=voices.find(v=>v.name===voiceSelect.value);
+  if(selected) utterance.voice=selected;
+  utterance.onstart=()=>statusBox.textContent='အသံဖတ်နေပါပြီ…';
+  utterance.onend=()=>statusBox.textContent='ပြီးပါပြီ။';
+  utterance.onerror=()=>statusBox.textContent='အသံဖတ်မရပါ။ အခြားအသံ သို့မဟုတ် ဘာသာစကားကို ရွေးကြည့်ပါ။';
+  speechSynthesis.speak(utterance);
+});
+document.getElementById('stop').addEventListener('click',()=>{
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  statusBox.textContent='ရပ်လိုက်ပါပြီ။';
+});
+</script>
+</body>
+</html>
